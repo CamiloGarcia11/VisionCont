@@ -11,6 +11,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Repeat,
   Trash2,
 } from "lucide-react";
 import {
@@ -19,11 +20,16 @@ import {
   PaymentStatusBadge,
 } from "@/components/ui/badges";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getAgendaTypeLabel, getPaymentCategoryLabel } from "@/lib/constants";
+import {
+  getAgendaTypeLabel,
+  getPaymentCategoryLabel,
+  getRecurrenceLabel,
+} from "@/lib/constants";
 import {
   formatCurrency,
   formatDateLong,
   formatTime,
+  getRecurringDatesInRange,
   toIsoDateString,
 } from "@/lib/format";
 import type { AgendaItemRow, PaymentRow } from "@/types/database";
@@ -31,7 +37,14 @@ import type { AgendaItemRow, PaymentRow } from "@/types/database";
 const WEEKDAYS_ES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 type CalendarEntry =
-  | { kind: "payment"; id: string; date: string; timeLabel: string; item: PaymentRow }
+  | {
+      kind: "payment";
+      id: string;
+      date: string;
+      timeLabel: string;
+      item: PaymentRow;
+      isProjected?: boolean;
+    }
   | { kind: "agenda"; id: string; date: string; timeLabel: string; item: AgendaItemRow };
 
 export function ExecutiveCalendar({
@@ -66,12 +79,35 @@ export function ExecutiveCalendar({
   const [selectedDate, setSelectedDate] = useState(today);
   const [showCompleted, setShowCompleted] = useState(false);
 
+  const visibleRange = useMemo(() => {
+    const firstDayUtc = new Date(Date.UTC(calYear, calMonth, 1));
+    const jsWeekday = firstDayUtc.getUTCDay();
+    const offsetFromMonday = (jsWeekday + 6) % 7;
+    const daysInMonth = new Date(
+      Date.UTC(calYear, calMonth + 1, 0)
+    ).getUTCDate();
+    const totalCells = Math.ceil((offsetFromMonday + daysInMonth) / 7) * 7;
+    const startIso = new Date(
+      Date.UTC(calYear, calMonth, 1 - offsetFromMonday)
+    )
+      .toISOString()
+      .slice(0, 10);
+    const endIso = new Date(
+      Date.UTC(calYear, calMonth, 1 - offsetFromMonday + totalCells - 1)
+    )
+      .toISOString()
+      .slice(0, 10);
+    return { offsetFromMonday, totalCells, startIso, endIso };
+  }, [calYear, calMonth]);
+
   const entriesByDate = useMemo(() => {
     const map = new Map<string, CalendarEntry[]>();
+    const existingKeys = new Set<string>();
 
     for (const p of payments) {
       if (p.status === "cancelado") continue;
       if (!showCompleted && p.status === "pagado") continue;
+      existingKeys.add(`${p.due_date}::${p.title.trim().toLowerCase()}`);
       const list = map.get(p.due_date) ?? [];
       list.push({
         kind: "payment",
@@ -81,6 +117,38 @@ export function ExecutiveCalendar({
         item: p,
       });
       map.set(p.due_date, list);
+    }
+
+    for (const p of payments) {
+      if (
+        !p.is_recurring ||
+        !p.recurrence_rule ||
+        p.status === "cancelado" ||
+        p.status === "pagado"
+      ) {
+        continue;
+      }
+      const projectedDates = getRecurringDatesInRange(
+        p.due_date,
+        p.recurrence_rule,
+        visibleRange.startIso,
+        visibleRange.endIso
+      );
+      for (const projDate of projectedDates) {
+        const key = `${projDate}::${p.title.trim().toLowerCase()}`;
+        if (existingKeys.has(key)) continue;
+        existingKeys.add(key);
+        const list = map.get(projDate) ?? [];
+        list.push({
+          kind: "payment",
+          id: `${p.id}-proj-${projDate}`,
+          date: projDate,
+          timeLabel: formatTime(p.due_time),
+          item: p,
+          isProjected: true,
+        });
+        map.set(projDate, list);
+      }
     }
 
     for (const a of agenda) {
@@ -99,17 +167,9 @@ export function ExecutiveCalendar({
     }
 
     return map;
-  }, [payments, agenda, showCompleted]);
+  }, [payments, agenda, showCompleted, visibleRange]);
 
   const calendarCells = useMemo(() => {
-    const firstDayUtc = new Date(Date.UTC(calYear, calMonth, 1));
-    const jsWeekday = firstDayUtc.getUTCDay();
-    const offsetFromMonday = (jsWeekday + 6) % 7;
-    const daysInMonth = new Date(
-      Date.UTC(calYear, calMonth + 1, 0)
-    ).getUTCDate();
-    const totalCells = Math.ceil((offsetFromMonday + daysInMonth) / 7) * 7;
-
     const cells: {
       isoDate: string;
       dayNumber: number;
@@ -117,9 +177,9 @@ export function ExecutiveCalendar({
       entries: CalendarEntry[];
     }[] = [];
 
-    for (let i = 0; i < totalCells; i++) {
+    for (let i = 0; i < visibleRange.totalCells; i++) {
       const d = new Date(
-        Date.UTC(calYear, calMonth, 1 - offsetFromMonday + i)
+        Date.UTC(calYear, calMonth, 1 - visibleRange.offsetFromMonday + i)
       );
       const isoDate = d.toISOString().slice(0, 10);
       cells.push({
@@ -130,7 +190,7 @@ export function ExecutiveCalendar({
       });
     }
     return cells;
-  }, [calYear, calMonth, entriesByDate]);
+  }, [calYear, calMonth, entriesByDate, visibleRange]);
 
   const monthLabel = useMemo(() => {
     const d = new Date(Date.UTC(calYear, calMonth, 15));
@@ -415,7 +475,15 @@ export function ExecutiveCalendar({
                             <CreditCard className="h-2.5 w-2.5" />
                             {getPaymentCategoryLabel(entry.item.category)}
                           </span>
-                          <PaymentStatusBadge status={entry.item.status} />
+                          {entry.item.is_recurring && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#D5DD54]/45 px-1.5 py-0.5 text-[10px] font-bold text-[#141534]">
+                              <Repeat className="h-2.5 w-2.5" />
+                              {getRecurrenceLabel(entry.item.recurrence_rule)}
+                            </span>
+                          )}
+                          {!entry.isProjected && (
+                            <PaymentStatusBadge status={entry.item.status} />
+                          )}
                           <EntityBadge
                             name={entry.item.entity_name}
                             color={entry.item.entity_color}
@@ -439,32 +507,45 @@ export function ExecutiveCalendar({
                         {entry.timeLabel}
                       </span>
                       <div className="flex items-center gap-1">
-                        {entry.item.status !== "pagado" && (
+                        {entry.isProjected ? (
                           <button
                             type="button"
-                            onClick={() => onPayPayment(entry.item)}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                            onClick={() => onEditPayment(entry.item)}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#141534]/15 bg-[#FAF8F2] px-2.5 py-1 text-[11px] font-semibold text-[#141534] hover:bg-[#EBE8DF] cursor-pointer"
                           >
-                            <CheckCircle2 className="h-3 w-3" />
-                            <span>Pagado</span>
+                            <Pencil className="h-3 w-3" />
+                            <span>Editar serie</span>
                           </button>
+                        ) : (
+                          <>
+                            {entry.item.status !== "pagado" && (
+                              <button
+                                type="button"
+                                onClick={() => onPayPayment(entry.item)}
+                                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                              >
+                                <CheckCircle2 className="h-3 w-3" />
+                                <span>Pagado</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onEditPayment(entry.item)}
+                              aria-label="Editar pago"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeletePayment(entry.item)}
+                              aria-label="Eliminar pago"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => onEditPayment(entry.item)}
-                          aria-label="Editar pago"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-blue-50 hover:text-blue-700 cursor-pointer"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeletePayment(entry.item)}
-                          aria-label="Eliminar pago"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
                       </div>
                     </div>
                   </div>

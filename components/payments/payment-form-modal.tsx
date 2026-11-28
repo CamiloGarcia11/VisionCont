@@ -251,6 +251,46 @@ function PaymentFormInner({
         </select>
       </div>
 
+      <div className="rounded-[var(--radius-md)] border border-[#141534]/12 bg-[#FAF8F2] p-3 space-y-2.5">
+        <label className="flex items-center gap-2.5 text-xs font-semibold text-[#141534] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isRecurring}
+            onChange={(e) => setIsRecurring(e.target.checked)}
+            className="h-4 w-4 rounded border-[var(--border-strong)] accent-[#141534]"
+          />
+          <span>
+            Repetir automáticamente en el calendario (ej. todos los{" "}
+            {dueDate ? Number(dueDate.slice(8, 10)) || 20 : 20} de cada mes)
+          </span>
+        </label>
+
+        {isRecurring && (
+          <div className="space-y-1.5 pl-6">
+            <select
+              value={recurrenceRule}
+              onChange={(e) => setRecurrenceRule(e.target.value)}
+              className={inputClass}
+            >
+              {RECURRENCE_RULES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            {recurrenceRule === "mensual" && dueDate && (
+              <p className="text-[11px] text-[#585A74]">
+                Se marcará automáticamente todos los días{" "}
+                <strong className="text-[#141534]">
+                  {Number(dueDate.slice(8, 10))}
+                </strong>{" "}
+                de cada mes en el calendario.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
       <div>
         <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
           Observaciones (opcional)
@@ -381,37 +421,6 @@ function PaymentFormInner({
                   ))}
                 </select>
               </div>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <label className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isRecurring}
-                  onChange={(e) => setIsRecurring(e.target.checked)}
-                  className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
-                />
-                <span>Pago recurrente (autogenerar siguiente periodo)</span>
-              </label>
-
-              {isRecurring && (
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-                    Frecuencia
-                  </label>
-                  <select
-                    value={recurrenceRule}
-                    onChange={(e) => setRecurrenceRule(e.target.value)}
-                    className={inputClass}
-                  >
-                    {RECURRENCE_RULES.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
 
             {(payment || status === "pagado") && (

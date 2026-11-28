@@ -261,3 +261,62 @@ export function getPeriodDateRange(
     label: `Anual (${y})`,
   };
 }
+
+/**
+ * Calcula las fechas futuras de un pago recurrente dentro de [rangeStartIso, rangeEndIso],
+ * excluyendo la fecha base `startDateIso`. Mantiene fijo el día del mes original (ej. día 20).
+ */
+export function getRecurringDatesInRange(
+  startDateIso: string,
+  rule: string | null | undefined,
+  rangeStartIso: string,
+  rangeEndIso: string
+): string[] {
+  if (!startDateIso || !rule) return [];
+  const [sy, sm, sd] = startDateIso.split("-").map(Number);
+  if (!sy || !sm || !sd) return [];
+
+  const monthSteps: Record<string, number> = {
+    mensual: 1,
+    bimestral: 2,
+    trimestral: 3,
+    semestral: 6,
+    anual: 12,
+  };
+
+  const results: string[] = [];
+
+  if (rule === "semanal" || rule === "quincenal") {
+    const stepDays = rule === "semanal" ? 7 : 15;
+    let current = startDateIso;
+    for (let i = 0; i < 200; i++) {
+      current = addDaysToIsoDate(current, stepDays);
+      if (current > rangeEndIso) break;
+      if (current >= rangeStartIso) {
+        results.push(current);
+      }
+    }
+    return results;
+  }
+
+  const stepMonths = monthSteps[rule];
+  if (!stepMonths) return results;
+
+  for (let i = 1; i <= 120; i++) {
+    const totalMonths = sm - 1 + i * stepMonths;
+    const targetYear = sy + Math.floor(totalMonths / 12);
+    const targetMonth = (totalMonths % 12) + 1;
+    const maxDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+    const targetDay = Math.min(sd, maxDay);
+    const candidate = `${String(targetYear).padStart(4, "0")}-${String(
+      targetMonth
+    ).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}`;
+
+    if (candidate > rangeEndIso) break;
+    if (candidate >= rangeStartIso) {
+      results.push(candidate);
+    }
+  }
+
+  return results;
+}
