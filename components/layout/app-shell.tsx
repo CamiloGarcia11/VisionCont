@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { formatCurrency, formatDateShort } from "@/lib/format";
 
 interface SearchResultPayload {
@@ -461,11 +462,12 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <NotificationsBell />
             <Link
               href="/configuracion"
-              className="hidden sm:inline-flex min-h-[38px] items-center gap-2 rounded-full border border-blue-100 bg-blue-50/70 px-3 py-1.5 text-xs font-medium text-[#1E3A8A] hover:bg-blue-100 transition-colors"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[#141534]/12 bg-[#FAF8F2] px-3 py-1.5 text-xs font-medium text-[#141534] hover:bg-[#EBE8DF] transition-colors"
             >
-              <span className="h-2 w-2 rounded-full bg-blue-600" />
+              <span className="h-2 w-2 rounded-full bg-[#D5DD54] ring-1 ring-[#141534]/30" />
               <span className="max-w-[180px] truncate">{user.email}</span>
             </Link>
           </div>

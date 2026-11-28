@@ -168,6 +168,7 @@ function PaymentFormInner({
         title: payment ? "Pago actualizado" : "Pago guardado en el calendario",
       });
 
+      window.dispatchEvent(new Event("visioncont:refresh-notifications"));
       onSaved(json.payment);
       onClose();
     } catch {

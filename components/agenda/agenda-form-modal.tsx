@@ -158,6 +158,7 @@ function AgendaFormInner({
           : "Guardado en el calendario",
       });
 
+      window.dispatchEvent(new Event("visioncont:refresh-notifications"));
       onSaved(json.item);
       onClose();
     } catch {
