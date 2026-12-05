@@ -14,9 +14,11 @@ export interface CommitmentNotification {
   title: string;
   date: string;
   urgency: "vencido" | "hoy" | "proximo";
+  isCritical: boolean;
   daysDiff: number;
   amount?: number;
   currency?: string;
+  isFixedAmount?: boolean;
   itemType?: string;
   priority: string;
 }
@@ -39,7 +41,7 @@ export async function GET() {
 
   const [paymentRows, agendaRows] = await Promise.all([
     sql`
-      SELECT id, title, amount, currency, due_date, priority, status
+      SELECT id, title, amount, currency, due_date, priority, status, is_fixed_amount
       FROM payments
       WHERE user_id = ${ctx.userId}
         AND status IN ('pendiente', 'en_proceso', 'vencido')
@@ -72,9 +74,12 @@ export async function GET() {
       title: String(raw.title),
       date,
       urgency,
+      isCritical: daysDiff <= 3,
       daysDiff,
       amount: Number(raw.amount ?? 0),
       currency: String(raw.currency ?? "COP"),
+      isFixedAmount:
+        raw.is_fixed_amount === undefined ? true : Boolean(raw.is_fixed_amount),
       priority: String(raw.priority ?? "media"),
     });
   }
@@ -91,6 +96,7 @@ export async function GET() {
       title: String(raw.title),
       date,
       urgency,
+      isCritical: daysDiff <= 0,
       daysDiff,
       itemType: String(raw.item_type ?? "tramite"),
       priority: String(raw.priority ?? "media"),
@@ -104,6 +110,7 @@ export async function GET() {
   };
 
   items.sort((a, b) => {
+    if (a.isCritical !== b.isCritical) return a.isCritical ? -1 : 1;
     const rankDiff = urgencyRank[a.urgency] - urgencyRank[b.urgency];
     if (rankDiff !== 0) return rankDiff;
     return a.date.localeCompare(b.date);
@@ -112,6 +119,10 @@ export async function GET() {
   const todayCount = items.filter((i) => i.urgency === "hoy").length;
   const overdueCount = items.filter((i) => i.urgency === "vencido").length;
   const nearCount = items.filter((i) => i.urgency === "proximo").length;
+  const criticalCount = items.filter((i) => i.isCritical).length;
+  const criticalPaymentCount = items.filter(
+    (i) => i.isCritical && i.source === "payment"
+  ).length;
 
   return NextResponse.json({
     today,
@@ -120,5 +131,7 @@ export async function GET() {
     todayCount,
     overdueCount,
     nearCount,
+    criticalCount,
+    criticalPaymentCount,
   });
 }

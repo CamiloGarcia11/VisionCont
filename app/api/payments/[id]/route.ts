@@ -98,6 +98,7 @@ export async function PUT(
         due_time = ${dueTimeNormalized}::time,
         status = ${data.status},
         priority = ${data.priority},
+        is_fixed_amount = ${data.is_fixed_amount},
         is_recurring = ${data.is_recurring},
         recurrence_rule = ${data.is_recurring ? (data.recurrence_rule ?? null) : null},
         reminder_days = ${data.reminder_days},

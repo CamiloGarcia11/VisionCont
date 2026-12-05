@@ -106,6 +106,9 @@ function PaymentFormInner({
   const [priority, setPriority] = useState<string>(
     payment?.priority ?? "media"
   );
+  const [isFixedAmount, setIsFixedAmount] = useState(
+    payment ? Boolean(payment.is_fixed_amount ?? true) : true
+  );
   const [isRecurring, setIsRecurring] = useState(
     Boolean(payment?.is_recurring)
   );
@@ -134,6 +137,7 @@ function PaymentFormInner({
       due_time: dueTime || "09:00",
       status,
       priority,
+      is_fixed_amount: isFixedAmount,
       is_recurring: isRecurring,
       recurrence_rule: isRecurring ? recurrenceRule : null,
       reminder_days: payment?.reminder_days?.length
@@ -203,19 +207,36 @@ function PaymentFormInner({
         />
       </div>
 
+      <div className="rounded-[var(--radius-md)] border border-[#141534]/12 bg-[#FAF8F2] p-3 space-y-2">
+        <label className="flex items-center gap-2.5 text-xs font-semibold text-[#141534] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isFixedAmount}
+            onChange={(e) => setIsFixedAmount(e.target.checked)}
+            className="h-4 w-4 rounded border-[var(--border-strong)] accent-[#141534]"
+          />
+          <span>Pago fijo (el valor no cambia mes a mes)</span>
+        </label>
+        <p className="pl-6 text-[11px] text-[#585A74]">
+          {isFixedAmount
+            ? "El valor se mantendrá fijo cada periodo."
+            : "Desmarcado: el monto varía y funcionará solo como recordatorio de pago."}
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
-            Monto *
+            {isFixedAmount ? "Monto fijo *" : "Monto referencial (opcional)"}
           </label>
           <input
             type="number"
             min="0"
             step="any"
-            required
+            required={isFixedAmount}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="1500000"
+            placeholder={isFixedAmount ? "1500000" : "0 (solo recordatorio)"}
             className={inputClass}
           />
         </div>

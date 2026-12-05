@@ -34,6 +34,7 @@ import {
   addDaysToIsoDate,
   formatCurrency,
   formatDateShort,
+  formatPaymentAmount,
   formatTime,
   toIsoDateString,
   type ReportPeriod,
@@ -787,7 +788,7 @@ export function DashboardClient({
                         </p>
                         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
                           <span className="font-bold text-[#1E3A8A]">
-                            {formatCurrency(payment.amount, payment.currency)}
+                            {formatPaymentAmount(payment)}
                           </span>
                           <span>
                             Vence: {formatDateShort(payment.due_date)}
@@ -935,10 +936,7 @@ export function DashboardClient({
                     <div className="shrink-0 sm:text-right pl-[92px] sm:pl-0">
                       {entry.kind === "payment" ? (
                         <p className="text-sm font-bold text-[#1E3A8A]">
-                          {formatCurrency(
-                            entry.item.amount,
-                            entry.item.currency
-                          )}
+                          {formatPaymentAmount(entry.item)}
                         </p>
                       ) : (
                         <AgendaStatusBadge status={entry.item.status} />

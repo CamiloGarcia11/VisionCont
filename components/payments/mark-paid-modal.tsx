@@ -5,7 +5,11 @@ import { CalendarClock, CheckCircle2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { getRecurrenceLabel } from "@/lib/constants";
-import { formatCurrency, formatDateShort, getTodayIsoDate } from "@/lib/format";
+import {
+  formatDateShort,
+  formatPaymentAmount,
+  getTodayIsoDate,
+} from "@/lib/format";
 import type { PaymentRow } from "@/types/database";
 
 export function MarkPaidModal({
@@ -122,7 +126,7 @@ function MarkPaidInner({
           {payment.title}
         </p>
         <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          {formatCurrency(payment.amount, payment.currency)} · Vence{" "}
+          {formatPaymentAmount(payment)} · Vence{" "}
           {formatDateShort(payment.due_date)}
         </p>
       </div>
@@ -175,8 +179,9 @@ function MarkPaidInner({
                 {getRecurrenceLabel(payment.recurrence_rule)})
               </span>
               <span className="mt-0.5 block text-[var(--text-secondary)]">
-                Creará el próximo pago pendiente con el mismo monto y lo
-                agendará en Google Calendar.
+                {payment.is_fixed_amount
+                  ? "Creará el próximo pago pendiente con el mismo monto y lo agendará en Google Calendar."
+                  : "Creará el próximo recordatorio pendiente con monto variable (por definir) y lo agendará en Google Calendar."}
               </span>
             </div>
           </label>

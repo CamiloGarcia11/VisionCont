@@ -92,10 +92,14 @@ export const paymentSchema = z
       "seguridad_social",
       "otros",
     ]),
-    amount: z.coerce
-      .number()
-      .min(0, "El monto no puede ser negativo")
-      .max(999999999999, "Monto fuera de rango"),
+    amount: z.preprocess(
+      (val) => (val === "" || val === null || val === undefined ? 0 : val),
+      z.coerce
+        .number()
+        .min(0, "El monto no puede ser negativo")
+        .max(999999999999, "Monto fuera de rango")
+    ),
+    is_fixed_amount: z.boolean().optional().default(true),
     currency: z
       .string()
       .trim()

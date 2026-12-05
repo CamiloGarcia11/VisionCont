@@ -108,6 +108,7 @@ export async function POST(
           due_time,
           status,
           priority,
+          is_fixed_amount,
           is_recurring,
           recurrence_rule,
           reminder_days
@@ -118,12 +119,13 @@ export async function POST(
           ${current.title},
           ${current.description},
           ${current.category},
-          ${current.amount},
+          ${current.is_fixed_amount ? current.amount : 0},
           ${current.currency},
           ${nextDueDate}::date,
           ${dueTimeNormalized}::time,
           'pendiente',
           ${current.priority},
+          ${current.is_fixed_amount},
           true,
           ${current.recurrence_rule},
           ${current.reminder_days}

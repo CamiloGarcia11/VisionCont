@@ -73,6 +73,8 @@ export function normalizePaymentRow(raw: Record<string, unknown>): PaymentRow {
     due_time: raw.due_time ? String(raw.due_time) : "09:00:00",
     status: raw.status as PaymentRow["status"],
     priority: raw.priority as PaymentRow["priority"],
+    is_fixed_amount:
+      raw.is_fixed_amount === undefined ? true : Boolean(raw.is_fixed_amount),
     is_recurring: Boolean(raw.is_recurring),
     recurrence_rule: raw.recurrence_rule
       ? (String(raw.recurrence_rule) as RecurrenceRule)

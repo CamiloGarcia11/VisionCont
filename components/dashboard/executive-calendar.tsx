@@ -26,8 +26,8 @@ import {
   getRecurrenceLabel,
 } from "@/lib/constants";
 import {
-  formatCurrency,
   formatDateLong,
+  formatPaymentAmount,
   formatTime,
   getRecurringDatesInRange,
   toIsoDateString,
@@ -493,12 +493,16 @@ export function ExecutiveCalendar({
                           {entry.item.title}
                         </p>
                       </div>
-                      <p className="shrink-0 text-sm font-bold text-[#1E3A8A]">
-                        {formatCurrency(
-                          entry.item.amount,
-                          entry.item.currency
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-bold text-[#1E3A8A]">
+                          {formatPaymentAmount(entry.item)}
+                        </p>
+                        {!entry.item.is_fixed_amount && (
+                          <span className="text-[10px] font-medium text-amber-700">
+                            Variable
+                          </span>
                         )}
-                      </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">

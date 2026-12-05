@@ -38,6 +38,7 @@ import {
   escapeCsvCell,
   formatCurrency,
   formatDateShort,
+  formatPaymentAmount,
   formatTime,
   getTodayIsoDate,
 } from "@/lib/format";
@@ -435,9 +436,16 @@ export function PaymentsClient({
                     </h3>
                   </div>
 
-                  <p className="shrink-0 text-base font-bold text-[#1E3A8A]">
-                    {formatCurrency(p.amount, p.currency)}
-                  </p>
+                  <div className="shrink-0 text-right">
+                    <p className="text-base font-bold text-[#1E3A8A]">
+                      {formatPaymentAmount(p)}
+                    </p>
+                    {!p.is_fixed_amount && (
+                      <span className="inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 border border-amber-200">
+                        Solo recordatorio
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
@@ -614,8 +622,13 @@ export function PaymentsClient({
 
                       <td className="px-4 py-3.5 align-top whitespace-nowrap">
                         <span className="font-bold text-[#1E3A8A]">
-                          {formatCurrency(p.amount, p.currency)}
+                          {formatPaymentAmount(p)}
                         </span>
+                        {!p.is_fixed_amount && (
+                          <span className="mt-0.5 block text-[10px] font-medium text-amber-700">
+                            Solo recordatorio
+                          </span>
+                        )}
                       </td>
 
                       <td className="px-4 py-3.5 align-top whitespace-nowrap">

@@ -96,6 +96,7 @@ export interface PaymentRow {
   due_time: string | null;
   status: PaymentStatus;
   priority: PriorityLevel;
+  is_fixed_amount: boolean;
   is_recurring: boolean;
   recurrence_rule: RecurrenceRule | null;
   reminder_days: number[];

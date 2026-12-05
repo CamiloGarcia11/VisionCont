@@ -28,6 +28,31 @@ export function formatCurrency(
 }
 
 /**
+ * Formatea el monto de un pago considerando si es fijo o variable (solo recordatorio).
+ */
+export function formatPaymentAmount(payment: {
+  amount: number | string | null | undefined;
+  currency?: string | null;
+  is_fixed_amount?: boolean | null;
+}): string {
+  const numeric =
+    typeof payment.amount === "string"
+      ? Number(payment.amount)
+      : (payment.amount ?? 0);
+  const safe = Number.isFinite(numeric) ? numeric : 0;
+  const currency = payment.currency || DEFAULT_CURRENCY;
+
+  if (payment.is_fixed_amount === false) {
+    if (safe > 0) {
+      return `~ ${formatCurrency(safe, currency)}`;
+    }
+    return "Monto variable";
+  }
+
+  return formatCurrency(safe, currency);
+}
+
+/**
  * Retorna la fecha local actual en formato YYYY-MM-DD según la zona horaria indicada.
  */
 export function getTodayIsoDate(timeZone: string = DEFAULT_TIMEZONE): string {
